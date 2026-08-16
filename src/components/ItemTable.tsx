@@ -37,7 +37,9 @@ export function ItemTable({ items, onEdit, onDelete }: ItemTableProps) {
               <td data-label="Serial number">
                 <code className="serial-badge">{item.serialNumber}</code>
               </td>
-              <td data-label="Location">{item.location}</td>
+              <td data-label="Location">
+                {item.location || <span className="text-muted">—</span>}
+              </td>
               <td data-label="Created">{formatDateTime(item.createdAt)}</td>
               <td data-label="Actions" className="row-actions">
                 <button type="button" className="icon-button" onClick={() => onEdit(item)} aria-label={`Edit ${item.itemName}`}>

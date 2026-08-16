@@ -47,7 +47,7 @@ export function ItemForm({ initialItem, onSubmit, onCancel, checkDuplicate }: It
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     const cleanSerial = sanitizeScannedText(serialNumber);
-    if (!itemName.trim() || !cleanSerial || !location.trim()) return;
+    if (!itemName.trim() || !cleanSerial) return;
 
     if (!duplicateWarning) {
       const match = await checkDuplicate(cleanSerial, initialItem?.id);
@@ -97,13 +97,12 @@ export function ItemForm({ initialItem, onSubmit, onCancel, checkDuplicate }: It
         </label>
 
         <label>
-          Location
+          Location <span className="optional-tag">(optional)</span>
           <input
             type="text"
             value={location}
             onChange={(e) => setLocation(e.target.value)}
             placeholder="e.g. Warehouse A, Rack 3"
-            required
           />
         </label>
 
@@ -111,8 +110,13 @@ export function ItemForm({ initialItem, onSubmit, onCancel, checkDuplicate }: It
           <p className="duplicate-warning" role="alert">
             <AlertIcon />
             <span>
-              This serial number already exists — Item: <strong>{duplicateWarning.itemName}</strong>,
-              Location: <strong>{duplicateWarning.location}</strong>. Submitting again will save anyway.
+              This serial number already exists — Item: <strong>{duplicateWarning.itemName}</strong>
+              {duplicateWarning.location && (
+                <>
+                  , Location: <strong>{duplicateWarning.location}</strong>
+                </>
+              )}
+              . Submitting again will save anyway.
             </span>
           </p>
         )}

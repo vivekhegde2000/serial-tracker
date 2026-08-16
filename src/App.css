@@ -178,6 +178,10 @@
   background: var(--code-bg);
 }
 
+.text-muted {
+  color: var(--text-muted);
+}
+
 .serial-badge {
   background: var(--code-bg);
   color: var(--text-h);
@@ -266,6 +270,10 @@
   animation: pop-in 0.15s ease;
 }
 
+.dialog-wide {
+  max-width: 560px;
+}
+
 .dialog-header {
   display: flex;
   align-items: center;
@@ -315,6 +323,11 @@
   font-weight: 500;
   color: var(--text-h);
   text-align: left;
+}
+
+.optional-tag {
+  font-weight: 400;
+  color: var(--text-muted);
 }
 
 .serial-input-row {
@@ -371,10 +384,27 @@
   text-align: center;
 }
 
-.scanner-video {
-  width: 100%;
+.scanner-frame {
+  position: relative;
   border-radius: var(--radius-sm);
+  overflow: hidden;
   background: #000;
+}
+
+.scanner-video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.scanner-guide {
+  position: absolute;
+  inset: 18% 12%;
+  border: 3px solid rgba(255, 255, 255, 0.85);
+  border-radius: 10px;
+  box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
 }
 
 .scanner-hint {

@@ -1,6 +1,6 @@
 import Papa from 'papaparse';
 import type { Item } from '../types/item';
-import { formatDateForExport } from '../utils/date';
+import { formatDateTime } from '../utils/date';
 import { DownloadIcon } from './icons';
 
 interface ExportButtonProps {
@@ -13,7 +13,7 @@ function downloadCsv(items: Item[], suffix: string) {
     'Item name': item.itemName,
     'Serial number': item.serialNumber,
     Location: item.location,
-    'Created at (local time)': formatDateForExport(item.createdAt),
+    'Created at (local time)': formatDateTime(item.createdAt),
   }));
   const csv = Papa.unparse(rows);
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
