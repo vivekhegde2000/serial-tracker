@@ -389,6 +389,30 @@
   border-radius: var(--radius-sm);
   overflow: hidden;
   background: #000;
+  cursor: pointer;
+}
+
+.scanner-controls {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.zoom-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.zoom-control input[type='range'] {
+  flex: 1;
+}
+
+.scanner-badge {
+  color: var(--accent);
 }
 
 .scanner-video {

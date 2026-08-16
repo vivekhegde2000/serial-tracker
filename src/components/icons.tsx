@@ -100,6 +100,24 @@ export function TagIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+export function FlashIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Svg {...props}>
+      <path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z" />
+    </Svg>
+  );
+}
+
+export function SwitchCameraIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Svg {...props}>
+      <path d="M4 8h2.5L8 6h8l1.5 2H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" />
+      <circle cx="12" cy="13" r="3" />
+      <path d="m9 5 1.5-2h3L15 5" />
+    </Svg>
+  );
+}
+
 export function BoxIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <Svg {...props}>
