@@ -1,27 +1,27 @@
 import { useMemo, useState } from "react";
 import { useItems } from "./hooks/useItems";
-import { ItemForm } from "./components/ItemForm";
-import { ItemTable } from "./components/ItemTable";
+import { ItemRowsForm } from "./components/ItemRowsForm";
+import { LocationList } from "./components/LocationList";
+import { LocationDetailView } from "./components/LocationDetailView";
 import { SearchBar } from "./components/SearchBar";
 import { ExportButton } from "./components/ExportButton";
 import { Dialog } from "./components/Dialog";
 import { PlusIcon, TagIcon } from "./components/icons";
-import type { Item } from "./types/item";
+import { groupItemsByLocation } from "./utils/location";
+import type { ItemRowInput } from "./types/item";
 import "./App.css";
 
+interface LocationTarget {
+  location: string;
+}
+
 function App() {
-  const {
-    items,
-    isLoading,
-    findBySerialNumber,
-    addItem,
-    updateItem,
-    deleteItem,
-  } = useItems();
+  const { items, isLoading, findBySerialNumber, saveLocationRows, deleteLocation } = useItems();
   const [search, setSearch] = useState("");
-  const [formOpen, setFormOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState<Item | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<Item | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
+  const [editTarget, setEditTarget] = useState<LocationTarget | null>(null);
+  const [viewTarget, setViewTarget] = useState<LocationTarget | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<LocationTarget | null>(null);
 
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -33,38 +33,64 @@ function App() {
     );
   }, [items, search]);
 
-  function openAddForm() {
-    setEditingItem(null);
-    setFormOpen(true);
+  const groups = useMemo(() => groupItemsByLocation(filteredItems), [filteredItems]);
+
+  const editItems = useMemo(
+    () => (editTarget ? items.filter((item) => item.location === editTarget.location) : []),
+    [items, editTarget],
+  );
+  const viewItems = useMemo(
+    () => (viewTarget ? items.filter((item) => item.location === viewTarget.location) : []),
+    [items, viewTarget],
+  );
+  const deleteCount = useMemo(
+    () => (deleteTarget ? items.filter((item) => item.location === deleteTarget.location).length : 0),
+    [items, deleteTarget],
+  );
+
+  function openAdd() {
+    setAddOpen(true);
+  }
+  function closeAdd() {
+    setAddOpen(false);
   }
 
-  function openEditForm(item: Item) {
-    setEditingItem(item);
-    setFormOpen(true);
+  function openView(location: string) {
+    setViewTarget({ location });
+  }
+  function closeView() {
+    setViewTarget(null);
   }
 
-  function closeForm() {
-    setFormOpen(false);
-    setEditingItem(null);
+  function openEdit(location: string) {
+    setViewTarget(null);
+    setEditTarget({ location });
+  }
+  function closeEdit() {
+    setEditTarget(null);
   }
 
-  async function handleSubmit(input: {
-    itemName: string;
-    serialNumber: string;
-    location: string;
-  }) {
-    if (editingItem) {
-      await updateItem(editingItem.id, input);
-    } else {
-      await addItem(input);
-    }
-    closeForm();
+  function openDelete(location: string) {
+    setDeleteTarget({ location });
+  }
+  function closeDelete() {
+    setDeleteTarget(null);
+  }
+
+  async function handleAddSubmit(location: string, rows: ItemRowInput[]) {
+    await saveLocationRows(location, rows, []);
+    closeAdd();
+  }
+
+  async function handleEditSubmit(location: string, rows: ItemRowInput[], removedIds: string[]) {
+    await saveLocationRows(location, rows, removedIds);
+    closeEdit();
   }
 
   async function confirmDelete() {
     if (!deleteTarget) return;
-    await deleteItem(deleteTarget.id);
-    setDeleteTarget(null);
+    await deleteLocation(deleteTarget.location);
+    closeDelete();
   }
 
   return (
@@ -78,9 +104,9 @@ function App() {
             <h1>Item Serial Tracker</h1>
           </div>
         </div>
-        <button type="button" className="add-item-button" onClick={openAddForm}>
+        <button type="button" className="add-item-button" onClick={openAdd}>
           <PlusIcon />
-          Add item
+          Add items
         </button>
       </header>
 
@@ -91,50 +117,67 @@ function App() {
 
       <section className="list-card">
         <div className="list-card-header">
-          <h2>Items</h2>
-          <span className="count-badge">{filteredItems.length}</span>
+          <div className="list-card-heading">
+            <h2>Locations</h2>
+            <span className="count-badge">{groups.length}</span>
+          </div>
+          <span className="list-card-subtitle text-muted">
+            {filteredItems.length} item{filteredItems.length === 1 ? "" : "s"} total
+          </span>
         </div>
         {isLoading ? (
           <p className="loading-state">Loading...</p>
         ) : (
-          <ItemTable
-            items={filteredItems}
-            onEdit={openEditForm}
-            onDelete={setDeleteTarget}
-          />
+          <LocationList groups={groups} onView={openView} onEdit={openEdit} onDelete={openDelete} />
         )}
       </section>
 
-      {formOpen && (
-        <Dialog
-          title={editingItem ? "Edit item" : "Add item"}
-          onClose={closeForm}
-        >
-          <ItemForm
-            key={editingItem?.id ?? "new"}
-            initialItem={editingItem ?? undefined}
-            onSubmit={handleSubmit}
-            onCancel={closeForm}
+      {addOpen && (
+        <Dialog title="Add items" onClose={closeAdd} wide>
+          <ItemRowsForm
+            mode="add"
+            onSubmit={handleAddSubmit}
+            onCancel={closeAdd}
             checkDuplicate={findBySerialNumber}
           />
         </Dialog>
       )}
 
+      {editTarget && (
+        <Dialog
+          title={editTarget.location ? `Edit ${editTarget.location}` : "Edit items"}
+          onClose={closeEdit}
+          wide
+        >
+          <ItemRowsForm
+            key={editTarget.location}
+            mode="edit"
+            initialLocation={editTarget.location}
+            initialItems={editItems}
+            onSubmit={handleEditSubmit}
+            onCancel={closeEdit}
+            checkDuplicate={findBySerialNumber}
+          />
+        </Dialog>
+      )}
+
+      {viewTarget && (
+        <Dialog title={viewTarget.location || "No location"} onClose={closeView} wide>
+          <LocationDetailView items={viewItems} onEditRequest={() => openEdit(viewTarget.location)} />
+        </Dialog>
+      )}
+
       {deleteTarget && (
-        <Dialog title="Delete item" onClose={() => setDeleteTarget(null)}>
+        <Dialog title="Delete location" onClose={closeDelete}>
           <p className="delete-confirm-text">
-            Delete <strong>{deleteTarget.itemName}</strong> (serial{" "}
-            {deleteTarget.serialNumber})? This can&apos;t be undone.
+            Delete <strong>{deleteTarget.location || "items with no location"}</strong> and its{" "}
+            {deleteCount} item{deleteCount === 1 ? "" : "s"}? This can&apos;t be undone.
           </p>
           <div className="form-actions">
             <button type="button" className="danger" onClick={confirmDelete}>
               Delete
             </button>
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => setDeleteTarget(null)}
-            >
+            <button type="button" className="secondary" onClick={closeDelete}>
               Cancel
             </button>
           </div>

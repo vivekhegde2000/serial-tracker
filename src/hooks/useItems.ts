@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
-import type { Item, ItemInput } from '../types/item';
+import type { Item, ItemRowInput } from '../types/item';
 
 export function useItems() {
   const items = useLiveQuery(() => db.items.orderBy('createdAt').reverse().toArray(), [], []);
@@ -15,39 +15,55 @@ export function useItems() {
     [],
   );
 
-  const addItem = useCallback(async (input: ItemInput): Promise<Item> => {
-    const now = new Date().toISOString();
-    const item: Item = {
-      id: crypto.randomUUID(),
-      itemName: input.itemName.trim(),
-      serialNumber: input.serialNumber.trim(),
-      location: input.location.trim(),
-      createdAt: now,
-      updatedAt: now,
-    };
-    await db.items.add(item);
-    return item;
-  }, []);
+  // Upserts a batch of item rows under one location in a single transaction:
+  // rows with an id are updated in place, rows without one are inserted, and
+  // any ids in removedIds are deleted. This covers both "add items to a new
+  // location" (all rows new, no removals) and "edit a location" (a mix of
+  // updates/inserts/removals) with one code path.
+  const saveLocationRows = useCallback(
+    async (location: string, rows: ItemRowInput[], removedIds: string[] = []): Promise<void> => {
+      const now = new Date().toISOString();
+      const trimmedLocation = location.trim();
 
-  const updateItem = useCallback(async (id: string, input: ItemInput): Promise<void> => {
-    await db.items.update(id, {
-      itemName: input.itemName.trim(),
-      serialNumber: input.serialNumber.trim(),
-      location: input.location.trim(),
-      updatedAt: new Date().toISOString(),
-    });
-  }, []);
+      await db.transaction('rw', db.items, async () => {
+        if (removedIds.length) {
+          await db.items.bulkDelete(removedIds);
+        }
+        for (const row of rows) {
+          const itemName = row.itemName.trim();
+          const serialNumber = row.serialNumber.trim();
+          if (row.id) {
+            await db.items.update(row.id, {
+              itemName,
+              serialNumber,
+              location: trimmedLocation,
+              updatedAt: now,
+            });
+          } else {
+            await db.items.add({
+              id: crypto.randomUUID(),
+              itemName,
+              serialNumber,
+              location: trimmedLocation,
+              createdAt: now,
+              updatedAt: now,
+            });
+          }
+        }
+      });
+    },
+    [],
+  );
 
-  const deleteItem = useCallback(async (id: string): Promise<void> => {
-    await db.items.delete(id);
+  const deleteLocation = useCallback(async (location: string): Promise<void> => {
+    await db.items.where('location').equals(location).delete();
   }, []);
 
   return {
     items: items ?? [],
     isLoading: items === undefined,
     findBySerialNumber,
-    addItem,
-    updateItem,
-    deleteItem,
+    saveLocationRows,
+    deleteLocation,
   };
 }

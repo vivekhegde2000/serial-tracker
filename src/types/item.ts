@@ -7,4 +7,8 @@ export interface Item {
   updatedAt: string;
 }
 
-export type ItemInput = Pick<Item, 'itemName' | 'serialNumber' | 'location'>;
+export interface ItemRowInput {
+  id?: string;
+  itemName: string;
+  serialNumber: string;
+}
