@@ -29,7 +29,8 @@ function App() {
     return items.filter(
       (item) =>
         item.itemName.toLowerCase().includes(q) ||
-        item.location.toLowerCase().includes(q),
+        item.location.toLowerCase().includes(q) ||
+        item.serialNumber.toLowerCase().includes(q),
     );
   }, [items, search]);
 

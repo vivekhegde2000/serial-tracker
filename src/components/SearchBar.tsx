@@ -13,8 +13,8 @@ export function SearchBar({ value, onChange }: SearchBarProps) {
         type="search"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="Search by item name or location..."
-        aria-label="Search items"
+        placeholder="Search by item name, serial number, or location..."
+        aria-label="Search items by name, serial number, or location"
       />
     </div>
   );
