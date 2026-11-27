@@ -6,6 +6,7 @@
 // declare the minimal shape we use and feature-detect at runtime.
 export interface DetectedBarcode {
   rawValue: string;
+  format: string;
 }
 
 interface NativeBarcodeDetector {

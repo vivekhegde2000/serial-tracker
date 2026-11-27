@@ -712,6 +712,40 @@
   color: var(--text-muted);
 }
 
+.scanner-capture {
+  width: 100%;
+  min-height: 52px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.scanner-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.scanner-choice {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+}
+
+.scanner-choice-value {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.scanner-choice-format {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  letter-spacing: 0.03em;
+}
+
 .scanner-error {
   font-size: 13px;
   color: var(--danger);

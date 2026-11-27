@@ -35,8 +35,13 @@ export function useItems() {
   // of updates/inserts/removals) with one code path.
   const saveLocationRows = useCallback(
     async (location: string, rows: ItemRowInput[], removedIds: string[] = []): Promise<void> => {
-      const now = new Date().toISOString();
+      const nowMs = Date.now();
+      const now = new Date(nowMs).toISOString();
       const trimmedLocation = location.trim();
+      // Each new row gets its own createdAt, 1ms apart in entry order. With
+      // one shared timestamp, rows saved together tie on createdAt, and the
+      // newest-first lists then order them by random UUID instead.
+      let newRowIndex = 0;
 
       await db.transaction('rw', db.items, async () => {
         if (removedIds.length) {
@@ -56,13 +61,14 @@ export function useItems() {
               updatedAt: now,
             });
           } else {
+            const createdAt = new Date(nowMs + newRowIndex++).toISOString();
             await db.items.add({
               id: crypto.randomUUID(),
               itemName,
               serialNumber,
               location: trimmedLocation,
-              createdAt: now,
-              updatedAt: now,
+              createdAt,
+              updatedAt: createdAt,
               deletedAt: null,
             });
           }
