@@ -141,6 +141,10 @@ function App() {
         )}
       </section>
 
+      <footer className="app-footer">
+        <a href={`${import.meta.env.BASE_URL}privacy.html`}>Privacy policy</a>
+      </footer>
+
       {addOpen && (
         <Dialog title="Add items" onClose={closeAdd} wide>
           <ItemRowsForm

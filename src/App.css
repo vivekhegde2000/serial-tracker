@@ -178,6 +178,23 @@
   font-size: 13px;
 }
 
+/* Footer */
+
+.app-footer {
+  display: flex;
+  justify-content: center;
+  padding-top: 8px;
+  font-size: 13px;
+}
+
+.app-footer a {
+  color: var(--text-muted);
+}
+
+.app-footer a:hover {
+  color: var(--accent);
+}
+
 /* Export to Google Sheet */
 
 .sheet-export {
