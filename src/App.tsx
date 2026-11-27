@@ -1,10 +1,12 @@
 import { useMemo, useState } from "react";
 import { useItems } from "./hooks/useItems";
+import { AccountMenu } from "./components/AccountMenu";
 import { ItemRowsForm } from "./components/ItemRowsForm";
 import { LocationList } from "./components/LocationList";
 import { LocationDetailView } from "./components/LocationDetailView";
 import { SearchBar } from "./components/SearchBar";
 import { ExportButton } from "./components/ExportButton";
+import { ExportToSheetButton } from "./components/ExportToSheetButton";
 import { Dialog } from "./components/Dialog";
 import { PlusIcon, TagIcon } from "./components/icons";
 import { groupItemsByLocation } from "./utils/location";
@@ -105,15 +107,21 @@ function App() {
             <h1>Item Serial Tracker</h1>
           </div>
         </div>
-        <button type="button" className="add-item-button" onClick={openAdd}>
-          <PlusIcon />
-          Add items
-        </button>
+        <div className="header-actions">
+          <button type="button" className="add-item-button" onClick={openAdd}>
+            <PlusIcon />
+            Add items
+          </button>
+          <AccountMenu />
+        </div>
       </header>
 
       <section className="toolbar-card">
         <SearchBar value={search} onChange={setSearch} />
-        <ExportButton filteredItems={filteredItems} allItems={items} />
+        <div className="toolbar-exports">
+          <ExportButton filteredItems={filteredItems} allItems={items} />
+          <ExportToSheetButton items={filteredItems} />
+        </div>
       </section>
 
       <section className="list-card">
