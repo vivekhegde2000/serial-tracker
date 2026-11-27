@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Privacy policy for Item Serial Tracker." />
+    <meta name="theme-color" content="#2563eb" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <title>Privacy Policy · Item Serial Tracker</title>
+    <style>
+      :root {
+        --page-bg: #f8fafc;
+        --card-bg: #ffffff;
+        --text: #475569;
+        --text-h: #0f172a;
+        --text-muted: #64748b;
+        --border: #e2e8f0;
+        --accent: #4f46e5;
+        --accent-soft: rgba(79, 70, 229, 0.08);
+        color-scheme: light dark;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --page-bg: #0b0d12;
+          --card-bg: #12141b;
+          --text: #a8b0bf;
+          --text-h: #f1f5f9;
+          --text-muted: #7c8799;
+          --border: #232631;
+          --accent: #818cf8;
+          --accent-soft: rgba(99, 102, 241, 0.15);
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--page-bg);
+        color: var(--text);
+        font: 16px/1.65 "Segoe UI", system-ui, Roboto, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      main {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 32px 16px 64px;
+      }
+      .back {
+        display: inline-block;
+        margin-bottom: 24px;
+        font-size: 14px;
+        font-weight: 500;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 30px;
+        line-height: 1.2;
+        color: var(--text-h);
+      }
+      .updated {
+        margin: 0 0 28px;
+        color: var(--text-muted);
+        font-size: 14px;
+      }
+      .summary {
+        margin: 0 0 32px;
+        padding: 16px 20px;
+        border: 1px solid var(--border);
+        border-left: 4px solid var(--accent);
+        border-radius: 12px;
+        background: var(--card-bg);
+      }
+      .summary p {
+        margin: 0;
+      }
+      h2 {
+        margin: 36px 0 10px;
+        font-size: 20px;
+        line-height: 1.3;
+        color: var(--text-h);
+      }
+      h3 {
+        margin: 22px 0 6px;
+        font-size: 16px;
+        color: var(--text-h);
+      }
+      p,
+      ul {
+        margin: 0 0 12px;
+      }
+      ul {
+        padding-left: 22px;
+      }
+      li {
+        margin-bottom: 6px;
+      }
+      a {
+        color: var(--accent);
+        overflow-wrap: anywhere;
+      }
+      code {
+        font-family: ui-monospace, Consolas, monospace;
+        font-size: 0.88em;
+        padding: 1px 5px;
+        border-radius: 4px;
+        background: var(--accent-soft);
+        overflow-wrap: anywhere;
+      }
+      strong {
+        color: var(--text-h);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a class="back" href="./">&larr; Back to Item Serial Tracker</a>
+
+      <h1>Privacy Policy</h1>
+      <p class="updated">Last updated: November 27, 2026</p>
+
+      <div class="summary">
+        <p>
+          <strong>In short:</strong> Item Serial Tracker stores your data on your own device. It has no
+          servers, accounts or analytics of its own, and the developer never receives your data. If you choose
+          to sign in with Google, your data is copied only to your own Google Drive.
+        </p>
+      </div>
+
+      <h2>Who we are</h2>
+      <p>
+        Item Serial Tracker (“the app”) is a free web app for recording items, their serial numbers and their
+        locations. It is published at
+        <a href="https://vivekhegde2000.github.io/serial-tracker/">vivekhegde2000.github.io/serial-tracker</a>
+        by an independent developer. This policy explains what the app does with your information.
+      </p>
+
+      <h2>Information stored on your device</h2>
+      <p>Everything you enter is saved in your browser’s local storage on your device:</p>
+      <ul>
+        <li>
+          <strong>Your items:</strong> item name, serial number, location, and when each item was created and
+          last changed. When you delete an item, its record is kept on the device, marked as deleted. That way
+          the deletion can be applied on your other devices when you sync.
+        </li>
+        <li>
+          <strong>Sign-in and sync details</strong> (only if you use Google sign-in): your Google name, email
+          address and profile picture link, so the app can show who is signed in. Also the time of your last
+          sync, the ID of your sync file on Google Drive, and the email of the account this device last synced
+          with.
+        </li>
+      </ul>
+      <p>
+        This information stays on your device. It is not sent to the developer or to any server operated by the
+        developer.
+      </p>
+
+      <h2>Camera</h2>
+      <p>
+        If you use <strong>Scan</strong>, the app asks for permission to use your camera to read a barcode.
+        Camera images are processed on your device only to read the serial number. They are never saved,
+        uploaded or shared.
+      </p>
+
+      <h2>Google sign-in, Drive sync and Sheets export (optional)</h2>
+      <p>
+        You can use the whole app without a Google account. Google features only run when you tap
+        <strong>Sign in with Google</strong>, <strong>Sync now</strong> or <strong>Export to Google Sheet</strong>.
+        Until then, the app does not contact Google at all.
+      </p>
+
+      <h3>What the app asks Google for, and why</h3>
+      <ul>
+        <li>
+          <strong>Your name, email address and profile picture</strong> (<code>openid</code>, <code>email</code>,
+          <code>profile</code>). Used only to show which account you are signed in with, and to make sure a
+          sync goes to that same account.
+        </li>
+        <li>
+          <strong>The app’s own hidden folder in your Google Drive</strong> (<code>drive.appdata</code>). Used to
+          store one file, <code>item-serial-tracker-sync.json</code>, containing your items, so your devices can
+          sync with each other. This folder is private to this app. The app cannot see the rest of your Drive.
+        </li>
+        <li>
+          <strong>Files the app creates in your Google Drive</strong> (<code>drive.file</code>). Used only to
+          create a Google Sheet when you tap <strong>Export to Google Sheet</strong>. The app cannot see or
+          change any other files in your Drive.
+        </li>
+      </ul>
+
+      <h3>How your Google data is handled</h3>
+      <ul>
+        <li>
+          Your data moves directly between your browser and Google. It never passes through any server operated
+          by the developer.
+        </li>
+        <li>
+          The access Google grants (an access token) is kept only in your browser’s memory while the app is
+          open. It is never saved to storage and expires after about an hour.
+        </li>
+        <li>
+          Your Google data is used only to provide the features described above. It is not used for
+          advertising, not sold, and not shared with anyone.
+        </li>
+      </ul>
+      <p>
+        Item Serial Tracker’s use and transfer of information received from Google APIs to any other app will
+        adhere to the
+        <a href="https://developers.google.com/terms/api-services-user-data-policy"
+          >Google API Services User Data Policy</a
+        >, including the Limited Use requirements.
+      </p>
+
+      <h2>Sharing your information</h2>
+      <p>
+        The developer does not sell, rent or share your information with anyone. The app has no advertising,
+        analytics or tracking.
+      </p>
+
+      <h2>Third-party services</h2>
+      <ul>
+        <li>
+          <strong>GitHub Pages</strong> hosts the app. Like any web host, GitHub may log basic technical details
+          such as your IP address when the app is loaded. See the
+          <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"
+            >GitHub Privacy Statement</a
+          >.
+        </li>
+        <li>
+          <strong>Google</strong> handles sign-in, Drive and Sheets when you use those features, and serves
+          your profile picture. See the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.
+        </li>
+      </ul>
+
+      <h2>Keeping and deleting your data</h2>
+      <ul>
+        <li>
+          <strong>On your device:</strong> you can delete items in the app. To remove everything, clear this
+          site’s data in your browser settings, or uninstall the app.
+        </li>
+        <li>
+          <strong>Signing out</strong> removes your Google name, email and picture from the device, and forgets
+          the access Google granted for that session.
+        </li>
+        <li>
+          <strong>Sync data in Google Drive:</strong> open
+          <a href="https://drive.google.com/drive/settings">Google Drive settings</a>, go to
+          <strong>Manage apps</strong>, find Item Serial Tracker, and choose <strong>Delete hidden app data</strong>.
+        </li>
+        <li>
+          <strong>Exported Google Sheets</strong> are ordinary files in your Drive. Delete them as you would any
+          other file.
+        </li>
+        <li>
+          <strong>To remove the app’s access to your Google account</strong> entirely, visit
+          <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.
+        </li>
+      </ul>
+
+      <h2>Children</h2>
+      <p>The app is not directed at children under 13 and does not knowingly collect their information.</p>
+
+      <h2>Changes to this policy</h2>
+      <p>
+        If this policy changes, the updated version will be published on this page with a new “Last updated”
+        date.
+      </p>
+
+      <h2>Contact</h2>
+      <p>
+        For questions about this policy, open an issue at
+        <a href="https://github.com/vivekhegde2000/serial-tracker/issues"
+          >github.com/vivekhegde2000/serial-tracker/issues</a
+        >. Please don’t include personal information in a public issue. For private matters, use the support
+        email shown on the Google sign-in screen.
+      </p>
+    </main>
+  </body>
+</html>
