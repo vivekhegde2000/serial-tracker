@@ -117,7 +117,7 @@
       <a class="back" href="./">&larr; Back to Item Serial Tracker</a>
 
       <h1>Privacy Policy</h1>
-      <p class="updated">Last updated: November 27, 2026</p>
+      <p class="updated">Last updated: December 5, 2026</p>
 
       <div class="summary">
         <p>
@@ -140,8 +140,9 @@
       <ul>
         <li>
           <strong>Your items:</strong> item name, serial number, location, and when each item was created and
-          last changed. When you delete an item, its record is kept on the device, marked as deleted. That way
-          the deletion can be applied on your other devices when you sync.
+          last changed. When you delete an item, its name, serial number and location are erased. Only a small
+          record (an ID and the time of deletion) is kept, so the deletion can be applied on your other devices
+          when you sync.
         </li>
         <li>
           <strong>Sign-in and sync details</strong> (only if you use Google sign-in): your Google name, email
@@ -165,8 +166,14 @@
       <h2>Google sign-in, Drive sync and Sheets export (optional)</h2>
       <p>
         You can use the whole app without a Google account. Google features only run when you tap
-        <strong>Sign in with Google</strong>, <strong>Sync now</strong> or <strong>Export to Google Sheet</strong>.
-        Until then, the app does not contact Google at all.
+        <strong>Sign in with Google</strong>, <strong>Sync</strong> or <strong>Export to Google Sheet</strong>.
+        If you have never signed in, the app does not contact Google at all. Once you are signed in, the app also
+        downloads Google’s sign-in script in the background when it opens, so that Sync and Export work on the
+        first tap. No data is sent to Google until you tap one of those buttons.
+      </p>
+      <p>
+        Sync only runs when you tap <strong>Sync</strong>. Deleting an item in the app removes it from Google Drive
+        at your next sync. Exported spreadsheets are snapshots and are never changed afterwards.
       </p>
 
       <h3>What the app asks Google for, and why</h3>
@@ -183,8 +190,8 @@
         </li>
         <li>
           <strong>Files the app creates in your Google Drive</strong> (<code>drive.file</code>). Used only to
-          create a Google Sheet when you tap <strong>Export to Google Sheet</strong>. The app cannot see or
-          change any other files in your Drive.
+          create a Google Sheet (through the Google Sheets API) when you tap
+          <strong>Export to Google Sheet</strong>. The app cannot see or change any other files in your Drive.
         </li>
       </ul>
 
@@ -240,7 +247,9 @@
         </li>
         <li>
           <strong>Signing out</strong> removes your Google name, email and picture from the device, and forgets
-          the access Google granted for that session.
+          the access Google granted for that session. Your items stay on the device unless you tick
+          <strong>Also remove all items from this device</strong> when signing out (available once everything
+          on the device has been synced).
         </li>
         <li>
           <strong>Sync data in Google Drive:</strong> open
