@@ -18,6 +18,7 @@
   display: flex;
   align-items: center;
   gap: 14px;
+  min-width: 0;
 }
 
 .brand-icon {
@@ -36,12 +37,6 @@
   margin: 0;
   font-size: 22px;
   letter-spacing: -0.01em;
-}
-
-.subtitle {
-  color: var(--text-muted);
-  font-size: 13px;
-  margin-top: 2px;
 }
 
 .header-actions {
@@ -73,10 +68,7 @@
   gap: 6px;
 }
 
-/* Avatar, name, last-synced caption, sync action, and sign-out all in one
-   compact row -- previously two stacked rows (a profile chip, then a
-   separate sync row), which cost extra vertical space on every screen and
-   especially crowded small mobile viewports. */
+/* Desktop: avatar, name, sync status, Sync and Sign out in one compact row. */
 .account-row {
   display: flex;
   align-items: center;
@@ -129,6 +121,83 @@
   white-space: nowrap;
 }
 
+.sync-status-pending {
+  color: var(--warning-text);
+}
+
+/* Labelled so its purpose is clear without a hover tooltip. */
+button.sync-button {
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Phones: the avatar alone in the header opens the account sheet. */
+button.account-avatar-button {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+  background: transparent;
+}
+
+button.account-avatar-button:hover {
+  background: transparent;
+  border-color: var(--accent);
+}
+
+.account-avatar-button .account-avatar {
+  width: 36px;
+  height: 36px;
+}
+
+/* Marks local changes that haven't been synced yet. */
+.status-dot {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--warning-border);
+  border: 2px solid var(--card-bg);
+}
+
+.account-sheet-profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.account-sheet-profile .account-avatar {
+  width: 44px;
+  height: 44px;
+}
+
+.account-sheet-profile .account-name {
+  font-size: 15px;
+}
+
+.account-email {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.dialog-stack .sync-status {
+  font-size: 13px;
+  white-space: normal;
+}
+
+.account-sheet-help {
+  font-size: 13px;
+}
+
 .spin {
   animation: spin 1s linear infinite;
 }
@@ -143,39 +212,6 @@
   font-size: 12px;
   color: var(--danger);
   text-align: left;
-}
-
-/* Shown before syncing this device's items into a different Google account
-   than the one they were last synced with. */
-.account-switch-confirm {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-width: 360px;
-  padding: 10px 12px;
-  border: 1px solid var(--warning-border);
-  border-radius: var(--radius-sm);
-  background: var(--warning-bg);
-  color: var(--warning-text);
-  font-size: 13px;
-  text-align: left;
-}
-
-.account-switch-confirm p {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.account-switch-actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.account-switch-actions button {
-  min-height: 36px;
-  padding: 6px 12px;
-  font-size: 13px;
 }
 
 /* Footer */
@@ -193,46 +229,6 @@
 
 .app-footer a:hover {
   color: var(--accent);
-}
-
-/* Export to Google Sheet */
-
-.sheet-export {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.sheet-export-link {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--accent);
-}
-
-.sheet-export-link:hover {
-  text-decoration: underline;
-}
-
-@media (max-width: 640px) {
-  .app-header {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .header-actions {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .add-item-button {
-    width: 100%;
-  }
-
-  .account-row {
-    align-self: flex-start;
-    max-width: 100%;
-  }
 }
 
 /* Toolbar */
@@ -267,6 +263,25 @@
 
 .search-bar input {
   padding-left: 38px;
+  padding-right: 44px;
+}
+
+/* Replaced by .search-clear, which is large enough to tap. */
+.search-bar input[type='search']::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
+button.search-clear {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+button.search-clear:active {
+  transform: translateY(-50%);
 }
 
 .export-actions {
@@ -280,6 +295,60 @@
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+/* Export to Google Sheet */
+
+.sheet-export {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sheet-export-result {
+  font-size: 13px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.sheet-export-link {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--accent);
+}
+
+.sheet-export-link:hover {
+  text-decoration: underline;
+}
+
+/* Export sheet (phones) */
+
+.export-sheet-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.export-sheet-section h3 {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-h);
+}
+
+.export-sheet-section p {
+  font-size: 13px;
+}
+
+.export-sheet .export-actions {
+  flex-direction: column;
+}
+
+.export-sheet .export-actions button,
+.export-sheet .sheet-export > button {
+  width: 100%;
 }
 
 /* List card */
@@ -324,12 +393,17 @@
   font-weight: 600;
   padding: 2px 9px;
   border-radius: 999px;
+  flex-shrink: 0;
 }
 
 .loading-state {
   padding: 32px 20px;
   color: var(--text-muted);
   text-align: center;
+}
+
+.text-muted {
+  color: var(--text-muted);
 }
 
 /* Empty state */
@@ -348,57 +422,130 @@
   color: var(--border-strong);
 }
 
-/* Table */
+/* Location list: each row is one large tap target that opens the location. */
 
-.item-table-wrap {
-  overflow-x: auto;
+.location-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
-.item-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.item-table th,
-.item-table td {
-  text-align: left;
-  padding: 12px 20px;
+.location-row {
+  display: flex;
+  align-items: center;
   border-bottom: 1px solid var(--border);
-  font-size: 14px;
 }
 
-.item-table tbody tr:last-child td {
+.location-row:last-child {
   border-bottom: none;
 }
 
-.item-table tbody tr:hover {
+button.location-row-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 64px;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-weight: inherit;
+  text-align: left;
+}
+
+button.location-row-main:hover,
+button.location-row-main:active {
   background: var(--accent-soft);
+  transform: none;
 }
 
-.item-table th {
-  color: var(--text-muted);
-  font-weight: 600;
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  background: var(--code-bg);
-}
-
-.text-muted {
-  color: var(--text-muted);
-}
-
-.location-name {
-  display: inline-flex;
+.location-row-icon {
+  display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.location-row-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.location-row-name,
+.location-row-preview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.location-row-name {
   font-weight: 600;
   color: var(--text-h);
 }
 
-.location-name svg {
+.location-row-preview {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.location-row-chevron {
   flex-shrink: 0;
-  color: var(--accent);
+  color: var(--text-muted);
+}
+
+.location-row-actions {
+  display: flex;
+  gap: 4px;
+  padding-right: 12px;
+}
+
+/* Items in one location (view dialog) */
+
+.item-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.item-list-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--code-bg);
+}
+
+.item-list-name {
+  font-weight: 600;
+  color: var(--text-h);
+  overflow-wrap: anywhere;
+}
+
+.item-list-row .serial-badge {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.item-list-meta {
+  font-size: 12px;
 }
 
 .serial-badge {
@@ -409,62 +556,7 @@
   font-size: 13px;
 }
 
-.row-actions {
-  display: flex;
-  gap: 4px;
-  justify-content: flex-end;
-  white-space: nowrap;
-}
-
-/* Responsive: collapse table into stacked cards on narrow screens */
-@media (max-width: 640px) {
-  .item-table thead {
-    display: none;
-  }
-
-  .item-table,
-  .item-table tbody,
-  .item-table tr,
-  .item-table td {
-    display: block;
-    width: 100%;
-  }
-
-  .item-table tbody tr {
-    border-bottom: 1px solid var(--border);
-    padding: 12px 16px;
-  }
-
-  .item-table td {
-    border-bottom: none;
-    padding: 5px 0;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    text-align: right;
-  }
-
-  .item-table td::before {
-    content: attr(data-label);
-    font-weight: 500;
-    color: var(--text-muted);
-    text-align: left;
-    font-size: 12px;
-  }
-
-  .item-table td.row-actions {
-    justify-content: flex-end;
-    gap: 4px;
-    padding-top: 4px;
-  }
-
-  .item-table td.row-actions::before {
-    content: none;
-  }
-}
-
-/* Dialog (Add/Edit form, delete confirm, scanner) */
+/* Dialog: centered modal on wide screens, bottom sheet on phones (below). */
 
 .dialog-overlay {
   position: fixed;
@@ -472,47 +564,176 @@
   background: rgba(8, 10, 16, 0.55);
   backdrop-filter: blur(2px);
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
-  padding: 40px 16px 16px;
-  overflow-y: auto;
+  padding: 24px 16px;
   z-index: 100;
+  overscroll-behavior: contain;
   animation: fade-in 0.15s ease;
 }
 
 .dialog {
+  display: flex;
+  flex-direction: column;
   background: var(--card-bg);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
   max-width: 440px;
   width: 100%;
-  max-height: calc(100svh - 56px);
-  overflow-y: auto;
+  max-height: calc(100svh - 48px);
+  max-height: calc(100dvh - 48px);
+  overflow: hidden;
+  transition: transform 0.2s ease;
   animation: pop-in 0.15s ease;
+}
+
+.dialog:focus {
+  outline: none;
 }
 
 .dialog-wide {
   max-width: 560px;
 }
 
+.dialog-handle {
+  display: none;
+}
+
 .dialog-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 20px;
+  gap: 12px;
+  padding: 12px 12px 12px 20px;
   border-bottom: 1px solid var(--border);
-  position: sticky;
-  top: 0;
-  background: var(--card-bg);
 }
 
 .dialog-header h2 {
   margin: 0;
   font-size: 16px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .dialog-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 20px;
+}
+
+/* Action buttons stay visible however long the body is. */
+.dialog-footer {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--border);
+  background: var(--card-bg);
+}
+
+.dialog-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.dialog-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: left;
+}
+
+.dialog-stack p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.dialog-warning {
+  padding: 10px 12px;
+  border: 1px solid var(--warning-border);
+  border-radius: var(--radius-sm);
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.dialog-note {
+  font-size: 12px;
+}
+
+.choice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+button.choice-button {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+}
+
+.choice-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.choice-description {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--text-h);
+  cursor: pointer;
+}
+
+.checkbox-row input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 2px 0 0;
+  padding: 0;
+  flex-shrink: 0;
+  accent-color: var(--accent);
+}
+
+.checkbox-row input[type='checkbox']:disabled + span {
+  opacity: 0.6;
+}
+
+.checkbox-hint {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.delete-confirm-text {
+  text-align: left;
+}
+
+button.secondary.danger-text {
+  color: var(--danger);
+}
+
+button.secondary.danger-text:hover {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+  color: var(--danger);
 }
 
 @keyframes fade-in {
@@ -525,6 +746,12 @@
   from {
     opacity: 0;
     transform: translateY(8px) scale(0.98);
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
   }
 }
 
@@ -553,18 +780,12 @@
 
 .serial-input-row input {
   flex: 1;
+  min-width: 0;
 }
 
 .scan-button {
   flex-shrink: 0;
   white-space: nowrap;
-}
-
-.form-actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  padding-top: 4px;
 }
 
 /* Item rows (multi-item add/edit) */
@@ -612,21 +833,6 @@
   border-color: var(--accent);
 }
 
-/* Location detail (view) */
-
-.location-detail {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.location-detail-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
 .duplicate-warning {
   display: flex;
   align-items: flex-start;
@@ -644,11 +850,6 @@
 .duplicate-warning svg {
   flex-shrink: 0;
   margin-top: 1px;
-}
-
-.delete-confirm-text {
-  text-align: left;
-  margin-bottom: 16px;
 }
 
 /* Scanner */
@@ -712,9 +913,8 @@
   color: var(--text-muted);
 }
 
-.scanner-capture {
-  width: 100%;
-  min-height: 52px;
+button.scanner-capture {
+  min-height: 48px;
   font-size: 16px;
   font-weight: 600;
 }
@@ -749,4 +949,286 @@
 .scanner-error {
   font-size: 13px;
   color: var(--danger);
+}
+
+/* Bottom action bar (phones only, see MobileActionBar) */
+
+.action-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+  background: var(--card-bg);
+  background: color-mix(in srgb, var(--card-bg) 92%, transparent);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+  transition:
+    transform 0.2s ease,
+    visibility 0.2s;
+}
+
+.action-bar-hidden {
+  transform: translateY(100%);
+  visibility: hidden;
+}
+
+button.action-bar-button {
+  flex: 0 0 72px;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 56px;
+  padding: 6px 4px;
+  background: transparent;
+  border-color: transparent;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+button.action-bar-button:hover {
+  background: var(--accent-soft);
+  border-color: transparent;
+  color: var(--accent);
+}
+
+button.action-bar-primary {
+  flex: 1;
+  min-height: 52px;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.35);
+}
+
+.action-bar-icon {
+  position: relative;
+  display: inline-flex;
+}
+
+.action-bar-icon .status-dot {
+  top: -3px;
+  right: -5px;
+}
+
+/* Toasts */
+
+.toast-region {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 200;
+  display: flex;
+  justify-content: center;
+  padding: 0 12px;
+  pointer-events: none;
+}
+
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  max-width: 520px;
+  padding: 8px 6px 8px 14px;
+  border: 1px solid #323647;
+  border-left: 4px solid #818cf8;
+  border-radius: var(--radius-md);
+  background: #1e2130;
+  color: #f1f5f9;
+  box-shadow: var(--shadow-lg);
+  animation: toast-in 0.2s ease;
+}
+
+.toast-success {
+  border-left-color: #22c55e;
+}
+
+.toast-error {
+  border-left-color: #f87171;
+}
+
+.toast-message {
+  flex: 1;
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: left;
+}
+
+button.toast-action {
+  min-height: 40px;
+  padding: 6px 10px;
+  background: transparent;
+  border-color: transparent;
+  color: #a5b4fc;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+button.toast-action:hover {
+  background: rgba(165, 180, 252, 0.12);
+  border-color: transparent;
+}
+
+button.icon-button.toast-close {
+  color: #cbd5e1;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+/* ------------------------------------------------------------------------
+   Phones and narrow windows. Keep the breakpoint in sync with
+   MOBILE_MEDIA_QUERY (src/hooks/useMediaQuery.ts).
+   ------------------------------------------------------------------------ */
+@media (max-width: 640px) {
+  #root {
+    padding: calc(12px + env(safe-area-inset-top)) 12px 24px;
+  }
+
+  /* Room for the fixed bottom action bar. */
+  .app-mobile {
+    gap: 14px;
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+
+  .hide-on-mobile {
+    display: none;
+  }
+
+  /* One compact row: brand on the left, account on the right. */
+  .app-header {
+    flex-wrap: nowrap;
+    gap: 12px;
+  }
+
+  .brand {
+    gap: 10px;
+  }
+
+  .brand-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+
+  .app-header h1 {
+    font-size: 18px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .header-actions {
+    flex-shrink: 0;
+    flex-wrap: nowrap;
+  }
+
+  .google-signin-button {
+    min-height: 40px;
+    padding: 8px 12px;
+  }
+
+  /* Search stays reachable while scrolling a long list. */
+  .toolbar-card {
+    position: sticky;
+    top: env(safe-area-inset-top);
+    z-index: 20;
+    padding: 8px;
+  }
+
+  .search-bar {
+    min-width: 0;
+  }
+
+  .list-card-header {
+    padding: 12px 16px;
+  }
+
+  button.location-row-main {
+    padding: 10px 12px 10px 16px;
+  }
+
+  /* Edit/Delete are in the location's sheet, in thumb reach. */
+  .location-row-actions {
+    display: none;
+  }
+
+  /* Bottom sheet */
+  .dialog-overlay {
+    align-items: flex-end;
+    padding: env(safe-area-inset-top) 0 0;
+  }
+
+  .dialog,
+  .dialog-wide {
+    max-width: none;
+    border-radius: 20px 20px 0 0;
+    max-height: calc(100svh - 24px);
+    max-height: calc(100dvh - 24px - env(safe-area-inset-top));
+    animation: sheet-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  /* Drag area for swipe-down-to-close. */
+  .dialog-grab {
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .dialog-handle {
+    display: block;
+    width: 40px;
+    height: 5px;
+    margin: 8px auto 0;
+    border-radius: 999px;
+    background: var(--border-strong);
+  }
+
+  .dialog-header {
+    padding: 6px 8px 10px 16px;
+  }
+
+  .dialog-body {
+    padding: 16px;
+  }
+
+  .dialog-footer {
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  }
+
+  .dialog-actions {
+    flex-wrap: nowrap;
+  }
+
+  .dialog-actions > button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 48px;
+  }
+
+  /* Above the bottom action bar. */
+  .toast-region {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog,
+  .dialog-overlay,
+  .toast,
+  .action-bar {
+    animation: none;
+    transition: none;
+  }
 }

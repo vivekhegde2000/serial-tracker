@@ -17,7 +17,8 @@ export default defineConfig({
         start_url: '.',
         display: 'standalone',
         background_color: '#16171d',
-        theme_color: '#2563eb',
+        // The app's accent color, matching the icons (scripts/generate-icons.cjs).
+        theme_color: '#4f46e5',
         icons: [
           {
             src: 'icons/icon-192.png',

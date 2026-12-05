@@ -308,23 +308,33 @@ export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
   const capturing = status.kind === 'capturing';
 
   return (
-    <Dialog title="Scan barcode" onClose={onClose} wide>
+    <Dialog
+      title="Scan barcode"
+      onClose={onClose}
+      wide
+      footer={
+        <div className="dialog-actions">
+          <button type="button" className="secondary" onClick={onClose}>
+            Cancel
+          </button>
+          {!error && (
+            <button
+              type="button"
+              className="scanner-capture"
+              onClick={capture}
+              disabled={!cameraReady || capturing}
+            >
+              <CameraIcon width={18} height={18} /> {capturing ? 'Reading…' : 'Capture'}
+            </button>
+          )}
+        </div>
+      }
+    >
       <div className="scanner-body">
         <div className="scanner-frame" onClick={refocus} role="button" tabIndex={0} aria-label="Tap to refocus">
           <video ref={videoRef} className="scanner-video" muted playsInline />
           <div ref={guideRef} className="scanner-guide" />
         </div>
-
-        {!error && (
-          <button
-            type="button"
-            className="scanner-capture"
-            onClick={capture}
-            disabled={!cameraReady || capturing}
-          >
-            <CameraIcon width={18} height={18} /> {capturing ? 'Reading…' : 'Capture'}
-          </button>
-        )}
 
         {status.kind === 'notFound' && (
           <p className="scanner-error" role="alert">
@@ -388,9 +398,6 @@ export function BarcodeScanner({ onDetected, onClose }: BarcodeScannerProps) {
             {usingNativeDetector && <span className="scanner-badge"> Enhanced detection active.</span>}
           </p>
         )}
-        <button type="button" className="secondary" onClick={onClose}>
-          Cancel
-        </button>
       </div>
     </Dialog>
   );

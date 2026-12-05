@@ -1,7 +1,8 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useState } from "react";
 import type { FormEvent } from "react";
 import type { Item, ItemRowInput } from "../types/item";
 import { sanitizeScannedText } from "../utils/text";
+import { Dialog } from "./Dialog";
 import { AlertIcon, CameraIcon, PlusIcon, TrashIcon } from "./icons";
 
 const BarcodeScanner = lazy(() =>
@@ -27,7 +28,18 @@ function emptyRow(): RowState {
   };
 }
 
+// What the form would save, ignoring transient UI state; compared against
+// the starting snapshot to tell whether there are unsaved changes.
+function formSnapshot(location: string, rows: RowState[], removedIds: string[]): string {
+  return JSON.stringify({
+    location: location.trim(),
+    rows: rows.map((r) => [r.id ?? null, r.itemName.trim(), r.serialNumber.trim()]),
+    removedIds,
+  });
+}
+
 interface ItemRowsFormProps {
+  title: string;
   mode: "add" | "edit";
   initialLocation?: string;
   initialItems?: Item[];
@@ -43,7 +55,10 @@ interface ItemRowsFormProps {
   ) => Promise<Item | undefined>;
 }
 
+// Rendered as its own dialog (a bottom sheet on phones) so Save/Cancel can
+// sit in the dialog footer, always visible however many rows there are.
 export function ItemRowsForm({
+  title,
   mode,
   initialLocation,
   initialItems,
@@ -70,6 +85,19 @@ export function ItemRowsForm({
   const [error, setError] = useState<string | null>(null);
   const [confirmAnyway, setConfirmAnyway] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [focusRowKey, setFocusRowKey] = useState<string | null>(null);
+  const formId = useId();
+  const [initialSnapshot] = useState(() => formSnapshot(location, rows, removedIds));
+  const isDirty = formSnapshot(location, rows, removedIds) !== initialSnapshot;
+
+  // Swiping the sheet down, the back button, a backdrop tap or Escape all
+  // land here: with unsaved changes, ask first instead of losing them.
+  function requestClose() {
+    if (saving) return;
+    if (isDirty) setConfirmDiscard(true);
+    else onCancel();
+  }
 
   const serialsKey = rows.map((r) => `${r.key}:${r.serialNumber}`).join("|");
 
@@ -128,8 +156,20 @@ export function ItemRowsForm({
 
   function addRow() {
     setError(null);
-    setRows((prev) => [...prev, emptyRow()]);
+    const row = emptyRow();
+    setRows((prev) => [...prev, row]);
+    setFocusRowKey(row.key);
   }
+
+  // Brings a just-added row into view and puts the cursor in it, so on a
+  // phone it isn't left below the fold behind the keyboard.
+  useEffect(() => {
+    if (!focusRowKey) return;
+    const input = document.querySelector<HTMLInputElement>(`[data-row-focus="${focusRowKey}"]`);
+    input?.focus({ preventScroll: true });
+    input?.scrollIntoView({ block: "center", behavior: "smooth" });
+    setFocusRowKey(null);
+  }, [focusRowKey]);
 
   function removeRow(key: string) {
     setRows((prev) => {
@@ -202,7 +242,30 @@ export function ItemRowsForm({
 
   return (
     <>
-      <form className="item-rows-form" onSubmit={handleSubmit}>
+      <Dialog
+        title={title}
+        onClose={requestClose}
+        wide
+        footer={
+          <>
+            {error && (
+              <p className="duplicate-warning" role="alert">
+                <AlertIcon />
+                <span>{error}</span>
+              </p>
+            )}
+            <div className="dialog-actions">
+              <button type="button" className="secondary" onClick={requestClose} disabled={saving}>
+                Cancel
+              </button>
+              <button type="submit" form={formId} disabled={saving}>
+                {submitLabel}
+              </button>
+            </div>
+          </>
+        }
+      >
+      <form id={formId} className="item-rows-form" onSubmit={handleSubmit}>
         <label>
           Location
           <input
@@ -210,8 +273,9 @@ export function ItemRowsForm({
             value={location}
             onChange={(e) => setLocation(e.target.value)}
             placeholder="e.g. Warehouse A, Rack 3"
+            enterKeyHint="next"
             required
-            autoFocus
+            autoFocus={mode === "add"}
           />
         </label>
 
@@ -241,6 +305,8 @@ export function ItemRowsForm({
                     updateRow(row.key, "itemName", e.target.value)
                   }
                   placeholder="e.g. Router"
+                  data-row-focus={row.key}
+                  enterKeyHint="next"
                   required
                 />
               </label>
@@ -255,6 +321,13 @@ export function ItemRowsForm({
                       updateRow(row.key, "serialNumber", e.target.value)
                     }
                     placeholder="Type or scan"
+                    // A phone keyboard "correcting" or capitalizing a
+                    // serial number would silently corrupt it.
+                    autoCorrect="off"
+                    autoCapitalize="off"
+                    autoComplete="off"
+                    spellCheck={false}
+                    enterKeyHint="done"
                     required
                   />
                   <button
@@ -299,23 +372,27 @@ export function ItemRowsForm({
         >
           <PlusIcon width={16} height={16} /> Add another item
         </button>
-
-        {error && (
-          <p className="duplicate-warning" role="alert">
-            <AlertIcon />
-            <span>{error}</span>
-          </p>
-        )}
-
-        <div className="form-actions">
-          <button type="submit" disabled={saving}>
-            {submitLabel}
-          </button>
-          <button type="button" className="secondary" onClick={onCancel}>
-            Cancel
-          </button>
-        </div>
       </form>
+      </Dialog>
+
+      {confirmDiscard && (
+        <Dialog
+          title="Discard changes?"
+          onClose={() => setConfirmDiscard(false)}
+          footer={
+            <div className="dialog-actions">
+              <button type="button" className="secondary" onClick={() => setConfirmDiscard(false)}>
+                Keep editing
+              </button>
+              <button type="button" className="danger" onClick={onCancel}>
+                Discard
+              </button>
+            </div>
+          }
+        >
+          <p>What you&apos;ve entered in this form hasn&apos;t been saved and will be lost.</p>
+        </Dialog>
+      )}
 
       {scanningKey && (
         <Suspense fallback={null}>

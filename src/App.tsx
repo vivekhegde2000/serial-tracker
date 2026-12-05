@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
 import { useItems } from "./hooks/useItems";
+import { useIsMobile } from "./hooks/useMediaQuery";
+import { useVirtualKeyboardOpen } from "./hooks/useVirtualKeyboardOpen";
 import { AccountMenu } from "./components/AccountMenu";
 import { ItemRowsForm } from "./components/ItemRowsForm";
 import { LocationList } from "./components/LocationList";
@@ -7,9 +9,12 @@ import { LocationDetailView } from "./components/LocationDetailView";
 import { SearchBar } from "./components/SearchBar";
 import { ExportButton } from "./components/ExportButton";
 import { ExportToSheetButton } from "./components/ExportToSheetButton";
+import { ExportSheet } from "./components/ExportSheet";
+import { MobileActionBar } from "./components/MobileActionBar";
 import { Dialog } from "./components/Dialog";
-import { PlusIcon, TagIcon } from "./components/icons";
+import { PencilIcon, PlusIcon, TagIcon, TrashIcon } from "./components/icons";
 import { groupItemsByLocation } from "./utils/location";
+import { plural } from "./utils/text";
 import type { ItemRowInput } from "./types/item";
 import "./App.css";
 
@@ -19,8 +24,13 @@ interface LocationTarget {
 
 function App() {
   const { items, isLoading, findBySerialNumber, saveLocationRows, deleteLocation } = useItems();
+  // Phones get a bottom action bar and bottom-sheet dialogs; wider screens
+  // keep the actions in the header and toolbar.
+  const isMobile = useIsMobile();
+  const keyboardOpen = useVirtualKeyboardOpen();
   const [search, setSearch] = useState("");
   const [addOpen, setAddOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<LocationTarget | null>(null);
   const [viewTarget, setViewTarget] = useState<LocationTarget | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<LocationTarget | null>(null);
@@ -74,6 +84,7 @@ function App() {
   }
 
   function openDelete(location: string) {
+    setViewTarget(null);
     setDeleteTarget({ location });
   }
   function closeDelete() {
@@ -96,32 +107,40 @@ function App() {
     closeDelete();
   }
 
+  const searchActive = search.trim() !== "";
+  let emptyMessage: string;
+  if (searchActive) emptyMessage = `No items match “${search.trim()}”.`;
+  else if (isMobile) emptyMessage = "No items yet. Tap Add items below to get started.";
+  else emptyMessage = "No items yet. Use Add items to get started.";
+
   return (
-    <div className="app">
+    <div className={isMobile ? "app app-mobile" : "app"}>
       <header className="app-header">
         <div className="brand">
           <span className="brand-icon">
             <TagIcon />
           </span>
-          <div>
-            <h1>Item Serial Tracker</h1>
-          </div>
+          <h1>Item Serial Tracker</h1>
         </div>
         <div className="header-actions">
-          <button type="button" className="add-item-button" onClick={openAdd}>
-            <PlusIcon />
-            Add items
-          </button>
+          {!isMobile && (
+            <button type="button" className="add-item-button" onClick={openAdd}>
+              <PlusIcon />
+              Add items
+            </button>
+          )}
           <AccountMenu />
         </div>
       </header>
 
       <section className="toolbar-card">
         <SearchBar value={search} onChange={setSearch} />
-        <div className="toolbar-exports">
-          <ExportButton filteredItems={filteredItems} allItems={items} />
-          <ExportToSheetButton items={filteredItems} />
-        </div>
+        {!isMobile && (
+          <div className="toolbar-exports">
+            <ExportButton filteredItems={filteredItems} allItems={items} />
+            <ExportToSheetButton filteredItems={filteredItems} allItems={items} />
+          </div>
+        )}
       </section>
 
       <section className="list-card">
@@ -131,13 +150,21 @@ function App() {
             <span className="count-badge">{groups.length}</span>
           </div>
           <span className="list-card-subtitle text-muted">
-            {filteredItems.length} item{filteredItems.length === 1 ? "" : "s"} total
+            {searchActive
+              ? `${filteredItems.length} of ${plural(items.length, "item")}`
+              : `${plural(filteredItems.length, "item")} total`}
           </span>
         </div>
         {isLoading ? (
           <p className="loading-state">Loading...</p>
         ) : (
-          <LocationList groups={groups} onView={openView} onEdit={openEdit} onDelete={openDelete} />
+          <LocationList
+            groups={groups}
+            emptyMessage={emptyMessage}
+            onView={openView}
+            onEdit={openEdit}
+            onDelete={openDelete}
+          />
         )}
       </section>
 
@@ -145,56 +172,84 @@ function App() {
         <a href={`${import.meta.env.BASE_URL}privacy.html`}>Privacy policy</a>
       </footer>
 
+      {isMobile && (
+        <MobileActionBar
+          onAdd={openAdd}
+          onExport={() => setExportOpen(true)}
+          exportDisabled={items.length === 0}
+          hidden={keyboardOpen}
+        />
+      )}
+
       {addOpen && (
-        <Dialog title="Add items" onClose={closeAdd} wide>
-          <ItemRowsForm
-            mode="add"
-            onSubmit={handleAddSubmit}
-            onCancel={closeAdd}
-            checkDuplicate={findBySerialNumber}
-          />
-        </Dialog>
+        <ItemRowsForm
+          title="Add items"
+          mode="add"
+          onSubmit={handleAddSubmit}
+          onCancel={closeAdd}
+          checkDuplicate={findBySerialNumber}
+        />
       )}
 
       {editTarget && (
-        <Dialog
+        <ItemRowsForm
+          key={editTarget.location}
           title={editTarget.location ? `Edit ${editTarget.location}` : "Edit items"}
-          onClose={closeEdit}
-          wide
-        >
-          <ItemRowsForm
-            key={editTarget.location}
-            mode="edit"
-            initialLocation={editTarget.location}
-            initialItems={editItems}
-            onSubmit={handleEditSubmit}
-            onCancel={closeEdit}
-            checkDuplicate={findBySerialNumber}
-          />
-        </Dialog>
+          mode="edit"
+          initialLocation={editTarget.location}
+          initialItems={editItems}
+          onSubmit={handleEditSubmit}
+          onCancel={closeEdit}
+          checkDuplicate={findBySerialNumber}
+        />
       )}
 
       {viewTarget && (
-        <Dialog title={viewTarget.location || "No location"} onClose={closeView} wide>
-          <LocationDetailView items={viewItems} onEditRequest={() => openEdit(viewTarget.location)} />
+        <Dialog
+          title={viewTarget.location || "No location"}
+          onClose={closeView}
+          wide
+          footer={
+            <div className="dialog-actions">
+              <button type="button" className="secondary danger-text" onClick={() => openDelete(viewTarget.location)}>
+                <TrashIcon width={16} height={16} />
+                Delete
+              </button>
+              <button type="button" onClick={() => openEdit(viewTarget.location)}>
+                <PencilIcon width={16} height={16} />
+                Edit
+              </button>
+            </div>
+          }
+        >
+          <LocationDetailView items={viewItems} />
         </Dialog>
       )}
 
       {deleteTarget && (
-        <Dialog title="Delete location" onClose={closeDelete}>
+        <Dialog
+          title="Delete location"
+          onClose={closeDelete}
+          footer={
+            <div className="dialog-actions">
+              <button type="button" className="secondary" onClick={closeDelete}>
+                Cancel
+              </button>
+              <button type="button" className="danger" onClick={confirmDelete}>
+                Delete
+              </button>
+            </div>
+          }
+        >
           <p className="delete-confirm-text">
             Delete <strong>{deleteTarget.location || "items with no location"}</strong> and its{" "}
-            {deleteCount} item{deleteCount === 1 ? "" : "s"}? This can&apos;t be undone.
+            {plural(deleteCount, "item")}? This can&apos;t be undone.
           </p>
-          <div className="form-actions">
-            <button type="button" className="danger" onClick={confirmDelete}>
-              Delete
-            </button>
-            <button type="button" className="secondary" onClick={closeDelete}>
-              Cancel
-            </button>
-          </div>
         </Dialog>
+      )}
+
+      {exportOpen && (
+        <ExportSheet filteredItems={filteredItems} allItems={items} onClose={() => setExportOpen(false)} />
       )}
     </div>
   );

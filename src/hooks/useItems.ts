@@ -2,6 +2,16 @@ import { useCallback } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import type { Item, ItemRowInput } from '../types/item';
+import { toTombstone } from '../sync/tombstone';
+import { nextUpdatedAt } from '../utils/timestamps';
+
+// Soft-deletes `item` in place (inside a Dexie modify callback): marks it
+// deleted and blanks its details, keeping only what sync needs to pass the
+// delete on to other devices (see toTombstone).
+function markDeleted(item: Item, nowMs: number): void {
+  const updatedAt = nextUpdatedAt(item.updatedAt, nowMs);
+  Object.assign(item, toTombstone(item), { deletedAt: updatedAt, updatedAt });
+}
 
 export function useItems() {
   const items = useLiveQuery(
@@ -33,10 +43,13 @@ export function useItems() {
   // any ids in removedIds are soft-deleted. This covers both "add items to a
   // new location" (all rows new, no removals) and "edit a location" (a mix
   // of updates/inserts/removals) with one code path.
+  //
+  // Every changed row's updatedAt comes from nextUpdatedAt, so the change
+  // wins the next sync even if this device's clock is behind the one that
+  // wrote the previous version.
   const saveLocationRows = useCallback(
     async (location: string, rows: ItemRowInput[], removedIds: string[] = []): Promise<void> => {
       const nowMs = Date.now();
-      const now = new Date(nowMs).toISOString();
       const trimmedLocation = location.trim();
       // Each new row gets its own createdAt, 1ms apart in entry order. With
       // one shared timestamp, rows saved together tie on createdAt, and the
@@ -48,17 +61,22 @@ export function useItems() {
           await db.items
             .where('id')
             .anyOf(removedIds)
-            .modify({ deletedAt: now, updatedAt: now });
+            .modify((item) => markDeleted(item, nowMs));
         }
         for (const row of rows) {
           const itemName = row.itemName.trim();
           const serialNumber = row.serialNumber.trim();
-          if (row.id) {
-            await db.items.update(row.id, {
+          const existing = row.id ? await db.items.get(row.id) : undefined;
+          if (existing) {
+            // deletedAt is cleared too: if a sync deleted this item while the
+            // edit form was open, saving the edit brings it back, the same
+            // "newer edit beats older delete" rule the sync merge uses.
+            await db.items.update(existing.id, {
               itemName,
               serialNumber,
               location: trimmedLocation,
-              updatedAt: now,
+              updatedAt: nextUpdatedAt(existing.updatedAt, nowMs),
+              deletedAt: null,
             });
           } else {
             const createdAt = new Date(nowMs + newRowIndex++).toISOString();
@@ -79,12 +97,12 @@ export function useItems() {
   );
 
   const deleteLocation = useCallback(async (location: string): Promise<void> => {
-    const now = new Date().toISOString();
+    const nowMs = Date.now();
     await db.items
       .where('location')
       .equals(location)
       .filter((item) => !item.deletedAt)
-      .modify({ deletedAt: now, updatedAt: now });
+      .modify((item) => markDeleted(item, nowMs));
   }, []);
 
   return {

@@ -1,74 +1,79 @@
 import { useState } from "react";
-import Papa from "papaparse";
 import { GOOGLE_CLIENT_ID, isGoogleAuthConfigured } from "../auth/useGoogleAuth";
-import { getDriveAccessToken } from "../sync/driveToken";
-import { createGoogleSheetFromCsv } from "../sync/sheetExport";
-import { formatDateTime } from "../utils/date";
+import { useGoogleAccount } from "../auth/googleAuthContext";
+import { forgetCachedDriveAccessToken, getDriveAccessToken } from "../sync/driveToken";
+import { GoogleAccessExpiredError } from "../sync/googleFetch";
+import { createItemsSpreadsheet } from "../sync/sheetExport";
+import { formatDateTimeWithSeconds } from "../utils/date";
 import type { Item } from "../types/item";
 import { GoogleIcon } from "./icons";
 
 interface ExportToSheetButtonProps {
-  items: Item[];
+  filteredItems: Item[];
+  allItems: Item[];
 }
 
 type ExportStatus = "idle" | "exporting" | "error";
 
-// Row shape deliberately mirrors ExportButton's CSV columns for a
-// consistent look between the two export formats, but is defined
-// independently here -- this feature is additive alongside the existing
-// local CSV export, not a change to it.
-function toCsv(items: Item[]): string {
-  const rows = items.map((item) => ({
-    "Item name": item.itemName,
-    "Serial number": item.serialNumber,
-    Location: item.location,
-    "Created at (local time)": formatDateTime(item.createdAt),
-  }));
-  return Papa.unparse(rows);
+interface ExportedSheet {
+  title: string;
+  url: string;
 }
 
-// Doesn't require having used "Sign in with Google" first -- it requests
-// Drive access itself on first use (and transparently reuses the cached
-// token if sync already granted it this session).
-export function ExportToSheetButton({ items }: ExportToSheetButtonProps) {
+// Creates a new spreadsheet in the user's Google Drive each time; it's a
+// snapshot, and later changes in the app don't update it.
+//
+// Exports exactly what the list is showing: when a search is active, only
+// the matching items, and the button and spreadsheet title both say so.
+//
+// Works without "Sign in with Google" (it asks for Drive access itself).
+// When signed in, the sheet always goes to the signed-in account.
+export function ExportToSheetButton({ filteredItems, allItems }: ExportToSheetButtonProps) {
+  const { profile } = useGoogleAccount();
   const [status, setStatus] = useState<ExportStatus>("idle");
   const [error, setError] = useState<string | null>(null);
-  const [link, setLink] = useState<string | null>(null);
+  const [exported, setExported] = useState<ExportedSheet | null>(null);
 
   if (!isGoogleAuthConfigured) return null;
 
+  const isFiltered = filteredItems.length !== allItems.length;
+  const count = filteredItems.length;
+
   async function handleExport() {
-    if (!GOOGLE_CLIENT_ID || items.length === 0) return;
+    if (!GOOGLE_CLIENT_ID || filteredItems.length === 0) return;
     setStatus("exporting");
     setError(null);
-    setLink(null);
+    setExported(null);
     try {
-      const accessToken = await getDriveAccessToken(GOOGLE_CLIENT_ID);
-      const title = `Item Serial Tracker - ${formatDateTime(new Date().toISOString())}`;
-      const result = await createGoogleSheetFromCsv(accessToken, title, toCsv(items));
-      setLink(result.webViewLink);
+      const accessToken = await getDriveAccessToken(GOOGLE_CLIENT_ID, profile?.email);
+      const title =
+        `Item Serial Tracker - ${formatDateTimeWithSeconds(new Date().toISOString())}` +
+        (isFiltered ? " (filtered)" : "");
+      const result = await createItemsSpreadsheet(accessToken, title, filteredItems);
+      setExported({ title, url: result.url });
       setStatus("idle");
     } catch (err) {
+      if (err instanceof GoogleAccessExpiredError) forgetCachedDriveAccessToken();
       setStatus("error");
       setError(err instanceof Error ? err.message : "Export failed. Please try again.");
     }
   }
 
+  const label = isFiltered ? `Export filtered (${count}) to Google Sheet` : `Export to Google Sheet (${count})`;
+
   return (
     <div className="sheet-export">
-      <button
-        type="button"
-        className="secondary"
-        onClick={handleExport}
-        disabled={status === "exporting" || items.length === 0}
-      >
+      <button type="button" className="secondary" onClick={handleExport} disabled={status === "exporting" || count === 0}>
         <GoogleIcon />
-        {status === "exporting" ? "Exporting…" : "Export to Google Sheet"}
+        {status === "exporting" ? "Exporting…" : label}
       </button>
-      {link && (
-        <a className="sheet-export-link" href={link} target="_blank" rel="noreferrer">
-          Open spreadsheet
-        </a>
+      {exported && (
+        <p className="sheet-export-result" role="status">
+          Saved to your Google Drive as “{exported.title}”.{" "}
+          <a className="sheet-export-link" href={exported.url} target="_blank" rel="noreferrer">
+            Open spreadsheet
+          </a>
+        </p>
       )}
       {error && (
         <p className="account-error" role="alert">

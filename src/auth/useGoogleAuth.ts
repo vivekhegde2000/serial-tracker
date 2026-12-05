@@ -13,27 +13,27 @@ export const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 export const isGoogleAuthConfigured = Boolean(GOOGLE_CLIENT_ID);
 
 // Requests identity AND Drive access together, in one popup. In this app
-// there's no other reason to sign in except to enable sync/export -- every
-// real user who signs in wants Drive access seconds later -- so asking for
-// it separately (the original, more conventional "incremental scope"
-// design) only bought a redundant second consent prompt, not any real
-// privacy benefit, as testing surfaced. The resulting token is used both to
-// fetch the profile below and (via primeDriveAccessToken) as the cached
-// Drive token so the first "Sync now"/"Export to Google Sheet" click right
-// after signing in doesn't prompt again.
+// there's no other reason to sign in except to enable sync/export, so
+// asking for Drive separately only added a redundant second consent prompt.
+// The resulting token is used both to fetch the profile below and (via
+// primeDriveAccessToken) as the cached Drive token, so the first Sync or
+// Export right after signing in doesn't prompt again.
 const SIGN_IN_SCOPE =
   "openid email profile https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.appdata";
 
 export type GoogleAuthStatus = "signed-out" | "signing-in" | "signed-in";
 
-interface UseGoogleAuthResult {
+export interface UseGoogleAuthResult {
   profile: GoogleProfile | null;
   status: GoogleAuthStatus;
   error: string | null;
-  signIn: () => Promise<void>;
+  /** Resolves with the new profile, or null if sign-in failed or was cancelled. */
+  signIn: () => Promise<GoogleProfile | null>;
   signOut: () => void;
 }
 
+// Use through GoogleAuthProvider / useGoogleAccount, so every component
+// shares one sign-in state instead of each holding its own copy.
 export function useGoogleAuth(): UseGoogleAuthResult {
   const [profile, setProfile] = useState<GoogleProfile | null>(() => readStoredGoogleProfile());
   const [status, setStatus] = useState<GoogleAuthStatus>(() => (profile ? "signed-in" : "signed-out"));
@@ -45,8 +45,8 @@ export function useGoogleAuth(): UseGoogleAuthResult {
   const profileRef = useRef(profile);
   profileRef.current = profile;
 
-  const signIn = useCallback(async () => {
-    if (!GOOGLE_CLIENT_ID) return;
+  const signIn = useCallback(async (): Promise<GoogleProfile | null> => {
+    if (!GOOGLE_CLIENT_ID) return null;
     setStatus("signing-in");
     setError(null);
     try {
@@ -54,12 +54,14 @@ export function useGoogleAuth(): UseGoogleAuthResult {
       const { accessToken, expiresIn } = await requestGoogleAccessToken(GOOGLE_CLIENT_ID, SIGN_IN_SCOPE);
       const nextProfile = await fetchGoogleUserInfo(accessToken);
       writeStoredGoogleProfile(nextProfile);
-      primeDriveAccessToken(accessToken, expiresIn);
+      primeDriveAccessToken(accessToken, expiresIn, nextProfile.email);
       setProfile(nextProfile);
       setStatus("signed-in");
+      return nextProfile;
     } catch (err) {
       setStatus(profileRef.current ? "signed-in" : "signed-out");
       setError(err instanceof Error ? err.message : "Sign-in failed. Please try again.");
+      return null;
     }
   }, []);
 

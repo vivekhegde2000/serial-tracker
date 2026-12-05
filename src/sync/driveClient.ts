@@ -1,20 +1,37 @@
 import type { Item } from "../types/item";
-import { googleAuthHeaders, googleFetchWithRetry } from "./googleFetch";
+import { isSameGoogleAccount } from "../auth/sameAccount";
+import { googleApiError, googleAuthHeaders, googleFetchWithRetry } from "./googleFetch";
+import { toItems } from "./validateItems";
 
 const FILE_NAME = "item-serial-tracker-sync.json";
-const FILE_ID_STORAGE_KEY = "item-serial-tracker:drive-file-id";
+// The cached id is stored together with the account it belongs to, so a
+// different account signing in on this device can never be pointed at
+// another account's file id.
+const FILE_ID_STORAGE_KEY = "item-serial-tracker:drive-sync-file";
+// Earlier versions cached a bare id with no account; it's ignored and removed.
+const LEGACY_FILE_ID_STORAGE_KEY = "item-serial-tracker:drive-file-id";
 const BOUNDARY = "item-serial-tracker-sync-boundary";
 
+// Thrown when the cached sync file no longer exists on Drive (e.g. the user
+// deleted the app's hidden data). The sync engine recovers by looking the
+// file up again, so the user never sees this.
+export class SyncFileMissingError extends Error {
+  constructor() {
+    super("The sync file on Drive could not be found.");
+    this.name = "SyncFileMissingError";
+  }
+}
+
 // Returns the email of the Google account a Drive token belongs to. Used to
-// confirm a sync is about to touch the Drive of the account shown as signed
-// in -- after a reload, Google's popup lets the user pick any account.
+// confirm a sync or export is about to touch the Drive of the account shown
+// as signed in -- Google's popup lets the user pick any account.
 export async function fetchDriveAccountEmail(accessToken: string): Promise<string> {
   const response = await googleFetchWithRetry(
     "https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)",
     { headers: googleAuthHeaders(accessToken) },
   );
   if (!response.ok) {
-    throw new Error(`Could not check which Google account Drive is using (${response.status}).`);
+    throw await googleApiError(response, "Could not check which Google account Drive is using");
   }
   const data = await response.json();
   const email = data.user?.emailAddress;
@@ -24,21 +41,26 @@ export async function fetchDriveAccountEmail(accessToken: string): Promise<strin
   return email;
 }
 
+// Oldest first: if two devices ever raced to create the file on their very
+// first sync, every device still settles on the same (original) file.
 async function findSyncFileId(accessToken: string): Promise<string | null> {
   const query = encodeURIComponent(`name='${FILE_NAME}' and trashed=false`);
   const response = await googleFetchWithRetry(
-    `https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${query}&fields=files(id)`,
+    `https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${query}` +
+      "&orderBy=createdTime&pageSize=1&fields=files(id)",
     { headers: googleAuthHeaders(accessToken) },
   );
   if (!response.ok) {
-    throw new Error(`Could not look up the sync file on Drive (${response.status}).`);
+    throw await googleApiError(response, "Could not look up the sync file on Drive");
   }
   const data = await response.json();
   const fileId = data.files?.[0]?.id;
   return typeof fileId === "string" ? fileId : null;
 }
 
-async function createSyncFile(accessToken: string, items: Item[]): Promise<string> {
+// Creates the file empty; the first sync then fills it through the normal
+// download -> merge -> upload path, so there's only one way data gets in.
+async function createSyncFile(accessToken: string): Promise<string> {
   const metadata = { name: FILE_NAME, parents: ["appDataFolder"] };
   const body =
     `--${BOUNDARY}\r\n` +
@@ -46,11 +68,11 @@ async function createSyncFile(accessToken: string, items: Item[]): Promise<strin
     `${JSON.stringify(metadata)}\r\n` +
     `--${BOUNDARY}\r\n` +
     "Content-Type: application/json\r\n\r\n" +
-    `${JSON.stringify(items)}\r\n` +
+    "[]\r\n" +
     `--${BOUNDARY}--`;
 
   const response = await googleFetchWithRetry(
-    "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart",
+    "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",
     {
       method: "POST",
       headers: {
@@ -61,64 +83,76 @@ async function createSyncFile(accessToken: string, items: Item[]): Promise<strin
     },
   );
   if (!response.ok) {
-    throw new Error(`Could not create the sync file on Drive (${response.status}).`);
+    throw await googleApiError(response, "Could not create the sync file on Drive");
   }
   const data = await response.json();
-  return data.id as string;
+  if (typeof data.id !== "string") {
+    throw new Error("Google Drive did not return an id for the new sync file.");
+  }
+  return data.id;
+}
+
+function readCachedFileId(email: string): string | null {
+  localStorage.removeItem(LEGACY_FILE_ID_STORAGE_KEY);
+  try {
+    const raw = localStorage.getItem(FILE_ID_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (typeof parsed?.email !== "string" || typeof parsed?.fileId !== "string") return null;
+    return isSameGoogleAccount(parsed.email, email) ? parsed.fileId : null;
+  } catch {
+    return null;
+  }
 }
 
 export function forgetCachedSyncFileId(): void {
   localStorage.removeItem(FILE_ID_STORAGE_KEY);
+  localStorage.removeItem(LEGACY_FILE_ID_STORAGE_KEY);
 }
 
-// Finds this account's single sync file (a hidden JSON file in the app's
-// Drive appDataFolder, invisible in the normal Drive UI), creating it --
-// seeded with `itemsIfCreating` -- the very first time. The id is cached
-// locally so most syncs skip the search entirely; downloadSyncFile and
-// uploadSyncFile clear the cache on a 404 so a stale id (e.g. after
-// clearing browser storage, or the file being removed) self-heals on the
-// next sync rather than failing forever.
-export async function findOrCreateSyncFileId(accessToken: string, itemsIfCreating: Item[]): Promise<string> {
-  const cached = localStorage.getItem(FILE_ID_STORAGE_KEY);
+// Finds `email`'s single sync file (a hidden JSON file in the app's Drive
+// appDataFolder, invisible in the normal Drive UI), creating it the very
+// first time. The id is cached locally so most syncs skip the search.
+export async function findOrCreateSyncFileId(accessToken: string, email: string): Promise<string> {
+  const cached = readCachedFileId(email);
   if (cached) return cached;
 
-  const found = await findSyncFileId(accessToken);
-  const fileId = found ?? (await createSyncFile(accessToken, itemsIfCreating));
-  localStorage.setItem(FILE_ID_STORAGE_KEY, fileId);
+  const fileId = (await findSyncFileId(accessToken)) ?? (await createSyncFile(accessToken));
+  localStorage.setItem(FILE_ID_STORAGE_KEY, JSON.stringify({ email, fileId }));
   return fileId;
 }
 
-// Downloads and parses the sync file's current contents. An empty or
-// freshly-created file is treated as "no items yet" rather than an error.
+// Downloads and parses the sync file's current contents. An empty file is
+// "no items yet"; malformed entries are dropped (see toItems).
 export async function downloadSyncFile(accessToken: string, fileId: string): Promise<Item[]> {
   const response = await googleFetchWithRetry(
-    `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`,
+    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`,
     { headers: googleAuthHeaders(accessToken) },
   );
   if (response.status === 404) {
     forgetCachedSyncFileId();
-    throw new Error("The sync file on Drive could not be found. Please try syncing again.");
+    throw new SyncFileMissingError();
   }
   if (!response.ok) {
-    throw new Error(`Could not download data from Drive (${response.status}).`);
+    throw await googleApiError(response, "Could not download data from Drive");
   }
   const text = await response.text();
   if (!text.trim()) return [];
+  let parsed: unknown;
   try {
-    const parsed = JSON.parse(text);
-    return Array.isArray(parsed) ? parsed : [];
+    parsed = JSON.parse(text);
   } catch {
-    throw new Error("The sync file on Drive is not valid JSON.");
+    throw new Error("The sync file on Drive is damaged (not valid JSON), so nothing was changed.");
   }
+  return toItems(parsed);
 }
 
 // Overwrites the sync file's entire contents with `items`. A full replace
-// rather than a partial patch -- simple and safe at this app's data size
-// (a JSON array of item records is at most a few hundred KB), since the
-// merge already happened in memory before this is called.
+// rather than a partial patch -- simple and safe at this app's data size,
+// since the merge already happened before this is called.
 export async function uploadSyncFile(accessToken: string, fileId: string, items: Item[]): Promise<void> {
   const response = await googleFetchWithRetry(
-    `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=media`,
+    `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(fileId)}?uploadType=media`,
     {
       method: "PATCH",
       headers: {
@@ -130,9 +164,9 @@ export async function uploadSyncFile(accessToken: string, fileId: string, items:
   );
   if (response.status === 404) {
     forgetCachedSyncFileId();
-    throw new Error("The sync file on Drive could not be found. Please try syncing again.");
+    throw new SyncFileMissingError();
   }
   if (!response.ok) {
-    throw new Error(`Could not upload data to Drive (${response.status}).`);
+    throw await googleApiError(response, "Could not upload data to Drive");
   }
 }

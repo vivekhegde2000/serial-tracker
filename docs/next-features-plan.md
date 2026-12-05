@@ -186,3 +186,39 @@ fallback.
    prior "Sign in with Google" — requests Drive access itself on first
    use, reusing the cached token if sync already granted it this
    session.
+5. ✅ **Phase 4 — fixes after real-world testing.**
+   - **Sheets export moved to the Sheets API.** Drive's CSV-to-Sheet
+     conversion guessed cell types (serials lost leading zeros, `12E5`
+     became a number, long numeric serials became `1.23E+18`) and named
+     the tab after the file, so the title appeared twice. The export
+     now calls `spreadsheets.create` with explicit cell types: text for
+     names, serials and locations, a real date-time for "Created at",
+     a bold frozen header, a tab named "Items", and auto-sized columns.
+     The Sheets API accepts `drive.file`, so **no new scope** is needed.
+     The Google Cloud project must have the **Google Sheets API enabled**.
+     Titles include seconds, and filtered exports are labelled as such.
+   - **Shared sign-in state** (`GoogleAuthProvider`/`useGoogleAccount`):
+     the export goes to the signed-in account, verified like sync.
+   - **Sync UI**: a labelled "Sync" button, a status line ("Synced
+     11:01 AM" / "3 changes not synced"), a prompt right after sign-in,
+     and a "Synced N items" confirmation. "Last synced" now survives
+     sign-out, since it describes the local data, not the session.
+   - **Lost-edit race fixed**: the local read, merge and write now run in
+     one Dexie transaction *after* the download, instead of writing back
+     a snapshot taken before it.
+   - **Clock skew**: local edits use `nextUpdatedAt` (at least the
+     previous `updatedAt` + 1ms), so an edit always supersedes the
+     version it was made on.
+   - **Tombstones are scrubbed**: a deleted item keeps only its id and
+     timestamps, locally (Dexie v3 upgrade) and in Drive (on sync).
+   - **Account switch**: "Merge" or "Replace with this account's items";
+     sign-out can also remove all items from the device. Both refuse to
+     discard changes that aren't in any Drive yet.
+   - **Popup reliability**: for signed-in users only, the Google script is
+     preloaded in the background, so the first tap after a reload isn't
+     blocked as a popup. Users who never sign in still cause no Google
+     requests.
+   - **Robustness**: downloaded sync data is validated, a deleted sync
+     file is re-found or re-created automatically, the oldest file wins if
+     two were ever created, expired/revoked tokens are dropped on 401, and
+     Google's own error messages are shown.

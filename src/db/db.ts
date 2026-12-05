@@ -25,3 +25,24 @@ db.version(2)
         item.deletedAt = null;
       }),
   );
+
+// v3 blanks the name, serial number and location of already-deleted items,
+// matching how deletes are stored from now on (see toTombstone): a deleted
+// item keeps only its id and timestamps, which is all sync needs. Store
+// definition unchanged.
+db.version(3)
+  .stores({
+    items: 'id, itemName, serialNumber, location, createdAt',
+  })
+  .upgrade((tx) =>
+    tx
+      .table('items')
+      .toCollection()
+      .modify((item) => {
+        if (item.deletedAt) {
+          item.itemName = '';
+          item.serialNumber = '';
+          item.location = '';
+        }
+      }),
+  );
