@@ -16,6 +16,7 @@ interface GoogleTokenClientConfig {
   client_id: string;
   scope: string;
   login_hint?: string;
+  prompt?: string;
   callback: (response: GoogleTokenResponse) => void;
   error_callback?: (error: GoogleTokenClientError) => void;
 }
@@ -79,12 +80,26 @@ export interface GoogleAccessToken {
 // consent denial, or popup failure, so callers can show a normal error
 // state instead of an unhandled exception.
 //
-// `loginHint` (an email) pre-selects that Google account in the popup, so a
-// user already signed in to this app isn't steered towards a different one.
+export interface GoogleAccessTokenOptions {
+  /**
+   * An email that pre-selects that Google account in the popup, so a user
+   * already signed in to this app isn't steered towards a different one.
+   */
+  loginHint?: string;
+  /**
+   * Skip Google's account chooser. Only for an account the user already
+   * picked and granted access to (i.e. signed in to this app with): Google
+   * then completes the popup on its own, showing a consent screen only if
+   * access was revoked or a scope is missing. Without it Google's default
+   * ("select_account") asks the user to pick an account every time.
+   */
+  skipAccountChooser?: boolean;
+}
+
 export function requestGoogleAccessToken(
   clientId: string,
   scope: string,
-  loginHint?: string,
+  { loginHint, skipAccountChooser = false }: GoogleAccessTokenOptions = {},
 ): Promise<GoogleAccessToken> {
   return new Promise((resolve, reject) => {
     if (!window.google?.accounts?.oauth2) {
@@ -96,6 +111,8 @@ export function requestGoogleAccessToken(
       client_id: clientId,
       scope,
       ...(loginHint ? { login_hint: loginHint } : {}),
+      // "" = prompt only if this account hasn't granted access yet.
+      ...(skipAccountChooser ? { prompt: "" } : {}),
       callback: (response) => {
         if (response.error) {
           reject(new Error(response.error_description || response.error));

@@ -41,7 +41,8 @@ function cache(accessToken: string, expiresIn: number, email: string | null): vo
 
 // Returns a Drive-scoped access token, reusing an in-memory cached one if
 // still valid so repeated taps in the same session don't each pop a consent
-// window. Never persisted -- a fresh popup is expected after a page reload.
+// window. Never persisted -- after a page reload or once it expires (~1h) a
+// new one is requested; for a signed-in account that popup closes by itself.
 //
 // With `expectedEmail` (the account shown as signed in), the token is
 // guaranteed to belong to that account: the popup is pre-pointed at it, and
@@ -68,7 +69,14 @@ export async function getDriveAccessToken(clientId: string, expectedEmail?: stri
   }
 
   await loadGoogleIdentityScript();
-  const { accessToken, expiresIn } = await requestGoogleAccessToken(clientId, DRIVE_SCOPE, expectedEmail ?? undefined);
+  // When signed in, the user already chose this account (and granted these
+  // scopes) at sign-in, so renewing the token shouldn't make them choose it
+  // again: Google completes the popup by itself for that account.
+  const { accessToken, expiresIn } = await requestGoogleAccessToken(
+    clientId,
+    DRIVE_SCOPE,
+    expectedEmail ? { loginHint: expectedEmail, skipAccountChooser: true } : {},
+  );
 
   if (!expectedEmail) {
     cache(accessToken, expiresIn, null);
